@@ -23,7 +23,15 @@ Shell Script configurations emulate a terminal unless `EXECUTE_IN_TERMINAL` is f
 configurations show their output through pipes.
 
 Parameter fields are split like IntelliJ's `ParametersListUtil.parse`: words at whitespace, double quotes group a
-word and are dropped, a backslash escapes only a double quote.
+word and are dropped, a backslash escapes only a quote. Shell Script options use this mode, as IntelliJ does
+(`ParametersListUtil.parse(options)` in `plugins/sh/execution/src/com/intellij/sh/run/ShRunConfigurationProfileState.java`).
+
+Each Gradle `taskNames` entry and the Gradle `scriptParameters` are split the same way, except that single quotes
+group a word too, as in IntelliJ's Gradle tokenizer (`ParametersListUtil.parse(commandLine, true, true)` in
+`plugins/gradle/settings/src/util/cmd/GradleCommandLineTokenizer.kt`). IntelliJ stores the entries with their quotes;
+passed on as written, `"com.example.*"` reaches Gradle with the quotes and Gradle answers "No tests found for given
+includes". So `"com.example.*"` and `'com.example.*'` reach Gradle as `com.example.*`. Inside one kind of quote the
+other is kept as written.
 
 `$PROJECT_DIR$`, `$ProjectFileDir$` and `$ContentRoot$` become the project directory. Script text keeps every other
 `$NAME$` for the shell; in any other field another macro (for example `$USER_HOME$`) skips the configuration.
@@ -80,8 +88,10 @@ or by adding the absolute path of this folder to `paths` in `links.json` in Open
 { "paths": ["/path/to/openidea-run-xml"] }
 ```
 
-Then open **Settings › Plugins**: OpenIDEA loads the linked folder. Grant `process:sh` (and `process:bash` for
-bash scripts) there, and trust the project.
+Then open **Settings › Plugins**: OpenIDEA loads the linked folder. Open **Review Permissions** for the plugin
+and grant `project.read`, `process:sh` and `process:bash`, and trust the project. Until these are granted, no
+configuration appears: without `project.read` the plugin cannot read the files, and a configuration is listed only
+while its program (`sh` or `bash`) is granted.
 
 The plugin offers configurations in projects that contain one of `gradlew`, `settings.gradle(.kts)`,
 `build.gradle(.kts)`, `.idea/workspace.xml`, `.idea/misc.xml` or `.idea/modules.xml` at the root.

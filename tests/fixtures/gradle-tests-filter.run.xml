@@ -1,0 +1,21 @@
+<component name="ProjectRunConfigurationManager">
+    <configuration default="false" name="Unit Package" type="GradleRunConfiguration" factoryName="Gradle">
+        <ExternalSystemSettings>
+            <option name="externalProjectPath" value="$PROJECT_DIR$"/>
+            <option name="scriptParameters" value=""/>
+            <option name="taskNames">
+                <list>
+                    <option value=":unitTest"/>
+                    <option value="--tests"/>
+                    <option value="&quot;com.example.unit.*&quot;"/>
+                    <option value="--tests"/>
+                    <option value="&quot;com.example.Sample test case&quot;"/>
+                    <option value="--tests"/>
+                    <option value="'com.example.single.*'"/>
+                </list>
+            </option>
+            <option name="vmOptions"/>
+        </ExternalSystemSettings>
+        <method v="2"/>
+    </configuration>
+</component>

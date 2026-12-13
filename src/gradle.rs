@@ -1,6 +1,7 @@
 use crate::macros::expand_path;
-use crate::mapping::{Launch, Program, words, working_directory};
+use crate::mapping::{Launch, Program, expanded, working_directory};
 use crate::model::Configuration;
+use crate::params::split_allowing_single_quotes;
 use crate::skip_reason::SkipReason;
 use openidea_plugin::OutputMode;
 
@@ -17,8 +18,12 @@ pub fn launch(configuration: &Configuration, project_root: &str) -> Result<Launc
 }
 
 fn arguments(configuration: &Configuration, project_root: &str) -> Result<Vec<String>, SkipReason> {
-    let parameters = words(configuration, "scriptParameters", project_root)?;
-    Ok([WRAPPER.to_owned()].into_iter().chain(configuration.tasks.iter().cloned()).chain(parameters).collect())
+    let parameters = split_allowing_single_quotes(&expanded(configuration, "scriptParameters", project_root)?);
+    Ok([WRAPPER.to_owned()].into_iter().chain(task_words(configuration)).chain(parameters).collect())
+}
+
+fn task_words(configuration: &Configuration) -> impl Iterator<Item = String> + '_ {
+    configuration.tasks.iter().flat_map(|task| split_allowing_single_quotes(task))
 }
 
 fn environment(configuration: &Configuration, project_root: &str) -> Result<Vec<(String, String)>, SkipReason> {
@@ -50,6 +55,39 @@ mod tests {
         let launch = unit_tests();
 
         assert_eq!(launch.args[1..], ["test", "check", "--continue", "-Psuite=smoke tests"]);
+    }
+
+    fn tests_filter() -> Launch {
+        launch(&configuration(include_str!("../tests/fixtures/gradle-tests-filter.run.xml")), PROJECT_ROOT).unwrap()
+    }
+
+    #[test]
+    fn removes_the_quotes_around_a_task_name_entry() {
+        let launch = tests_filter();
+
+        assert_eq!(launch.args[1..4], [":unitTest", "--tests", "com.example.unit.*"]);
+    }
+
+    #[test]
+    fn keeps_a_quoted_task_name_entry_with_a_space_as_one_argument() {
+        let launch = tests_filter();
+
+        assert_eq!(launch.args[4..6], ["--tests", "com.example.Sample test case"]);
+    }
+
+    #[test]
+    fn removes_single_quotes_around_a_task_name_entry() {
+        let launch = tests_filter();
+
+        assert_eq!(launch.args[6..], ["--tests", "com.example.single.*"]);
+    }
+
+    #[test]
+    fn removes_single_quotes_in_the_script_parameters() {
+        let mut unit_tests = configuration(include_str!("../tests/fixtures/gradle-tasks.run.xml"));
+        unit_tests.options.insert("scriptParameters".into(), "-Pname='a b'".into());
+
+        assert_eq!(launch(&unit_tests, PROJECT_ROOT).unwrap().args.last().map(String::as_str), Some("-Pname=a b"));
     }
 
     #[test]

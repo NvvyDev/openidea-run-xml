@@ -53,8 +53,11 @@ pub fn working_directory(
 }
 
 pub fn words(configuration: &Configuration, option: &str, project_root: &str) -> Result<Vec<String>, SkipReason> {
-    let line = configuration.option(option).unwrap_or_default();
-    Ok(split(&expand_path(line, project_root)?))
+    Ok(split(&expanded(configuration, option, project_root)?))
+}
+
+pub fn expanded(configuration: &Configuration, option: &str, project_root: &str) -> Result<String, SkipReason> {
+    expand_path(configuration.option(option).unwrap_or_default(), project_root)
 }
 
 fn inside_project(path: &str, project_root: &str) -> Result<Option<String>, SkipReason> {
