@@ -1,0 +1,13 @@
+<component name="ProjectRunConfigurationManager">
+    <configuration default="false" name="Elsewhere" type="GradleRunConfiguration" factoryName="Gradle">
+        <ExternalSystemSettings>
+            <option name="externalProjectPath" value="$USER_HOME$/elsewhere"/>
+            <option name="taskNames">
+                <list>
+                    <option value="build"/>
+                </list>
+            </option>
+        </ExternalSystemSettings>
+        <method v="2"/>
+    </configuration>
+</component>

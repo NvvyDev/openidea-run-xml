@@ -1,0 +1,9 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Greet" type="ShConfigurationType">
+    <option name="SCRIPT_TEXT" value="echo &quot;$HOME&quot; in $PROJECT_DIR$ with $MAVEN_REPOSITORY$" />
+    <option name="SCRIPT_WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+    <option name="EXECUTE_SCRIPT_FILE" value="false" />
+    <envs />
+    <method v="2" />
+  </configuration>
+</component>

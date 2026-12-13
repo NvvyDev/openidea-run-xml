@@ -1,0 +1,15 @@
+<component name="ProjectRunConfigurationManager">
+    <configuration default="false" name="Build App" type="GradleRunConfiguration" factoryName="Gradle">
+        <ExternalSystemSettings>
+            <option name="externalProjectPath" value="$PROJECT_DIR$/app"/>
+            <option name="scriptParameters" value=""/>
+            <option name="taskNames">
+                <list>
+                    <option value="build"/>
+                </list>
+            </option>
+            <option name="vmOptions"/>
+        </ExternalSystemSettings>
+        <method v="2"/>
+    </configuration>
+</component>
