@@ -1,6 +1,6 @@
 id = "nvvy.run-xml"
 name = "JetBrains Run Configurations"
-version = "0.1.0"
+version = "0.1.1"
 description = "Offers the Gradle and Shell Script configurations of `.run/*.run.xml` and `.idea/runConfigurations/*.xml` as run configurations."
 authors = ["Michael Eder"]
 license = "MIT"
