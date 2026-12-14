@@ -1,7 +1,7 @@
 id = "nvvy.run-xml"
 name = "JetBrains Run Configurations"
 version = "0.1.1"
-description = "Offers the Gradle and Shell Script configurations of `.run/*.run.xml` and `.idea/runConfigurations/*.xml` as run configurations."
+description = "Offers the Gradle, Shell Script and Docker Compose configurations of `.run/*.run.xml` and `.idea/runConfigurations/*.xml` as run configurations."
 authors = ["Michael Eder"]
 license = "MIT"
 homepage = "https://github.com/NvvyDev/openidea-run-xml"
@@ -11,12 +11,13 @@ wasm = "dist/plugin.wasm"
 
 [capabilities]
 required = ["project.read"]
-optional = ["process:sh", "process:bash"]
+optional = ["process:sh", "process:bash", "process:docker"]
 
 [capabilities.reasons]
 "project.read" = "Reads .run/*.run.xml and .idea/runConfigurations/*.xml to list their configurations."
 "process:sh" = "Runs Gradle configurations as sh ./gradlew, and Shell Script configurations with sh."
 "process:bash" = "Runs Shell Script configurations whose interpreter is bash."
+"process:docker" = "Runs Docker Compose configurations as docker compose up."
 
 [[contributes.runConfigurations]]
 files = [

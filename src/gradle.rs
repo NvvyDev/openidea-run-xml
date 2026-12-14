@@ -57,7 +57,7 @@ fn commands(configuration: &Configuration, project_root: &str) -> Result<Vec<Str
 }
 
 fn task_words(configuration: &Configuration, project_root: &str) -> Vec<String> {
-    let tasks = configuration.tasks.iter().map(|task| expand_known_macros(task, project_root));
+    let tasks = configuration.list("taskNames").iter().map(|task| expand_known_macros(task, project_root));
     tasks.flat_map(|task| split_allowing_single_quotes(&task)).collect()
 }
 
@@ -172,7 +172,7 @@ mod tests {
     #[test]
     fn replaces_project_macros_in_a_task_name_entry() {
         let mut unit_tests = configuration(include_str!("../tests/fixtures/gradle-tasks.run.xml"));
-        unit_tests.tasks = vec!["-Prepository=$PROJECT_DIR$/repository".into()];
+        unit_tests.lists.insert("taskNames".into(), vec!["-Prepository=$PROJECT_DIR$/repository".into()]);
 
         assert_eq!(launched(&unit_tests).unwrap().args[2], "-Prepository=/work/demo/repository");
     }
@@ -180,7 +180,7 @@ mod tests {
     #[test]
     fn keeps_other_dollar_sequences_in_a_task_name_entry() {
         let mut unit_tests = configuration(include_str!("../tests/fixtures/gradle-tasks.run.xml"));
-        unit_tests.tasks = vec!["--tests \"pkg.OuterTest$Inner$Deep\"".into()];
+        unit_tests.lists.insert("taskNames".into(), vec!["--tests \"pkg.OuterTest$Inner$Deep\"".into()]);
 
         assert_eq!(launched(&unit_tests).unwrap().args[2..4], ["--tests", "pkg.OuterTest$Inner$Deep"]);
     }

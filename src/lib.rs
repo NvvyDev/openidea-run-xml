@@ -1,5 +1,6 @@
 #![warn(clippy::too_many_lines)]
 
+mod docker;
 mod export;
 mod gradle;
 mod gradle_properties;

@@ -2,7 +2,7 @@ use crate::macros::{expand_known_macros, expand_path};
 use crate::model::{Configuration, Kind};
 use crate::params::split;
 use crate::skip_reason::SkipReason;
-use crate::{gradle, host_limits, shell};
+use crate::{docker, gradle, host_limits, shell};
 use openidea_plugin::{OutputMode, Project};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -18,6 +18,7 @@ pub struct Launch {
 pub enum Program {
     Sh,
     Bash,
+    Docker,
 }
 
 impl Program {
@@ -25,6 +26,7 @@ impl Program {
         match self {
             Self::Sh => "sh",
             Self::Bash => "bash",
+            Self::Docker => "docker",
         }
     }
 }
@@ -39,6 +41,7 @@ fn by_kind(configuration: &Configuration, project: &Project, project_root: &str)
     match &configuration.kind {
         Kind::Gradle => gradle::launch(configuration, project, project_root),
         Kind::Shell => shell::launch(configuration, project_root),
+        Kind::Docker(deployment) => docker::launch(configuration, deployment.as_deref(), project_root),
         Kind::Other(kind) => Err(SkipReason::Unsupported(format!("type {kind}"))),
     }
 }
@@ -62,6 +65,12 @@ pub fn words(configuration: &Configuration, option: &str, project_root: &str) ->
 
 pub fn expanded(configuration: &Configuration, option: &str, project_root: &str) -> Result<String, SkipReason> {
     expand_path(configuration.option(option).unwrap_or_default(), project_root)
+}
+
+pub fn project_file(path: &str, project_root: &str) -> Result<String, SkipReason> {
+    let expanded = expand_path(path, project_root)?;
+    let absolute = if expanded.starts_with('/') { expanded } else { format!("{project_root}/{expanded}") };
+    inside_project(&absolute, project_root)?.ok_or(SkipReason::NothingToRun)
 }
 
 fn inside_project(path: &str, project_root: &str) -> Result<Option<String>, SkipReason> {

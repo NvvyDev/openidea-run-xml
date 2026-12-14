@@ -134,6 +134,15 @@ mod tests {
         assert_eq!((config.program.as_str(), config.args[0].as_str()), ("sh", "./gradlew"));
     }
 
+    #[test]
+    fn hands_a_docker_compose_launch_to_the_host_as_docker() {
+        let _host = project_with(&[(".run/Compose.run.xml", include_str!("../tests/fixtures/docker-compose.run.xml"))]);
+
+        let config = configurations(ROOT).remove(0).launch.config;
+
+        assert_eq!((config.program.as_str(), config.args[0].as_str()), ("docker", "compose"));
+    }
+
     fn is_accepted_id(id: &str) -> bool {
         let first_ok = id.starts_with(|c: char| c.is_ascii_lowercase() || c.is_ascii_digit());
         let rest_ok = id.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || "._-".contains(c));
