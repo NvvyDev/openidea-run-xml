@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal -c rustfmt,clippy -t wasm32-wasip2 && rustup default stable
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test
+      - run: cargo build --release --target wasm32-wasip2
+      - run: mkdir -p dist && cp target/wasm32-wasip2/release/openidea_run_xml.wasm dist/plugin.wasm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openidea-run-xml
+          path: |
+            plugin.toml
+            dist/plugin.wasm
