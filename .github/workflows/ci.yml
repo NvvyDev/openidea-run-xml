@@ -27,6 +27,7 @@ jobs:
           name: openidea-run-xml
           path: |
             plugin.toml
+            icon.svg
             dist/plugin.wasm
             LICENSE
             NOTICE

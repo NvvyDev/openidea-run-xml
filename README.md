@@ -88,7 +88,7 @@ the plugin against its own configuration export, which OpenIDEA calls on the sam
 
 Download `nvvy.run-xml-<version>.oiplugin` from the [releases](https://github.com/NvvyDev/openidea-run-xml/releases)
 and install it in OpenIDEA with **Settings › Plugins › Install Plugin from Package File…**. The package is signed
-by publisher `nvvy` and holds `plugin.toml`, `dist/plugin.wasm`, `LICENSE` and `NOTICE`. The install page lists every capability before anything is copied. Grant `project.read`,
+by publisher `nvvy` and holds `plugin.toml`, `icon.svg`, `dist/plugin.wasm`, `LICENSE` and `NOTICE`. The install page lists every capability before anything is copied. Grant `project.read`,
 `process:sh`, `process:bash` and `process:docker` (later: **Review Permissions** for the plugin) and trust the project. Until these
 are granted, no configuration appears: without `project.read` the plugin cannot read the files, and a configuration
 is listed only while its program (`sh`, `bash` or `docker`) is granted.

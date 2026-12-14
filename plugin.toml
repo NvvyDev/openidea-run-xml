@@ -6,6 +6,7 @@ authors = ["Michael Eder"]
 license = "MIT"
 homepage = "https://github.com/NvvyDev/openidea-run-xml"
 categories = ["tools"]
+icon = "icon.svg"
 engines.openidea = "^1.22"
 wasm = "dist/plugin.wasm"
 
