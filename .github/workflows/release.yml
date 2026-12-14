@@ -1,0 +1,29 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: grep -qx "version = \"${GITHUB_REF_NAME#v}\"" plugin.toml && grep -qx "version = \"${GITHUB_REF_NAME#v}\"" Cargo.toml
+      - uses: actions/download-artifact@v4
+        with:
+          name: openidea-run-xml
+          path: openidea-run-xml
+      - run: zip -r "openidea-run-xml-${GITHUB_REF_NAME}.zip" openidea-run-xml
+      - run: gh release create "$GITHUB_REF_NAME" "openidea-run-xml-${GITHUB_REF_NAME}.zip" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

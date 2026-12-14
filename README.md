@@ -72,7 +72,8 @@ the plugin against its own configuration export, which OpenIDEA calls on the sam
 
 ## Install
 
-Build (needs Rust with the `wasm32-wasip2` target):
+Download `openidea-run-xml-v<version>.zip` from the [releases](https://github.com/EnvyIT/openidea-run-xml/releases)
+and unpack it; the folder `openidea-run-xml` holds `plugin.toml` and `dist/plugin.wasm`. Or build it yourself (needs Rust with the `wasm32-wasip2` target):
 
 ```sh
 rustup target add wasm32-wasip2
@@ -119,6 +120,10 @@ cargo build --release --target wasm32-wasip2
 
 Tests run against the SDK's mock host. Fixtures in `tests/fixtures` follow the structure IntelliJ IDEA writes, with
 synthetic names and paths.
+
+CI runs these four commands on every push to `main` and every pull request. To release, raise `version` in
+`Cargo.toml` and `plugin.toml`, then push a tag `v<version>`: the release workflow checks that the versions match and
+attaches the zip to a GitHub release.
 
 ## License
 
