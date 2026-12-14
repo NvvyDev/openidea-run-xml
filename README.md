@@ -18,9 +18,11 @@ Requires plugin API 1.22 (OpenIDEA 0.1.59) or later. Plugin id: `nvvy.run-xml`.
 | Gradle (`GradleRunConfiguration`) | `sh ./gradlew [-p <externalProjectPath>] [-Dorg.gradle.jvmargs=<jvmargs>] <taskNames> <scriptParameters>`: in `externalProjectPath` when it holds its own `gradlew`, otherwise in the project directory with `-p` for a subfolder; the configured environment |
 | Shell Script file (`ShConfigurationType`, `EXECUTE_SCRIPT_FILE` true or missing) | `<interpreter> <INTERPRETER_OPTIONS> <SCRIPT_PATH> <SCRIPT_OPTIONS>` in `SCRIPT_WORKING_DIRECTORY`; interpreter `sh` or `bash` (none set: `sh`); the configured environment |
 | Shell Script text (`EXECUTE_SCRIPT_FILE` false) | `sh -c <SCRIPT_TEXT>` |
+| Docker Compose (`docker-deploy` with deployment `docker-compose.yml`) | `docker compose [--env-file <file>]... -f <sourceFilePath> up -d [--remove-orphans] [<services>]` in the project directory: one `--env-file` per file of `envFilePaths` and `envFilePath` (each once, in that order, blank entries ignored; docker reads them, the plugin does not), `--remove-orphans` when `upRemoveOrphans` is true, the `services` in their order (none: the whole stack); detached, as IntelliJ starts it |
 
-Shell Script configurations emulate a terminal unless `EXECUTE_IN_TERMINAL` is false, as in IntelliJ IDEA. Gradle
-configurations show their output through pipes.
+Shell Script configurations emulate a terminal unless `EXECUTE_IN_TERMINAL` is false, as in IntelliJ IDEA. Gradle and
+Docker Compose configurations show their output through pipes. A Compose file or env file path without a macro is
+relative to the project directory; it is passed relative to the project directory and must lie inside it.
 
 `vmOptions` reach the JVM that runs the build (the Gradle daemon) and are added to the build's own JVM arguments, as
 IntelliJ does: the plugin reads `org.gradle.jvmargs` from `gradle.properties` in the folder the wrapper runs in and
@@ -47,8 +49,10 @@ field another macro (for example `$USER_HOME$`) skips the configuration.
 
 ## Skipped configurations
 
-Every other type (Spring Boot, Docker, Application, ...) is skipped. So is a configuration with an interpreter other
-than `sh` or `bash`, an unknown macro, a working directory outside the project or no script, and one beyond what
+Every other type (Spring Boot, Application, ...) is skipped, and so is every Docker deployment other than Docker
+Compose (Dockerfile, Docker Image, ...). So is a configuration with an interpreter other than `sh` or `bash`, an
+unknown macro, a working directory, Compose file or env file outside the project, no script or no Compose file
+(`sourceFilePath`), a Compose service name that starts with `-`, and one beyond what
 OpenIDEA accepts: a name that is empty (IntelliJ templates), longer than 128 characters or holds control characters;
 more than 256 arguments or one over 4096 bytes; more than 64 environment variables, a variable name that is empty,
 over 256 bytes or holds `=`, a value over 4096 bytes, or a variable set twice. At most 1000 configurations are
@@ -64,6 +68,7 @@ other configurations are still offered.
 | `project.read` | required | Lists and reads the two folders above. |
 | `process:sh` | optional | Runs Gradle configurations (`sh ./gradlew`) and Shell Script configurations with `sh`. |
 | `process:bash` | optional | Runs Shell Script configurations whose interpreter is `bash`. |
+| `process:docker` | optional | Runs Docker Compose configurations (`docker compose up`). |
 
 OpenIDEA only accepts a program name or an absolute path as a `process:` capability, so `./gradlew` runs through
 `sh`. A configuration is listed only while its program is granted.
@@ -84,9 +89,9 @@ the plugin against its own configuration export, which OpenIDEA calls on the sam
 Download `nvvy.run-xml-<version>.oiplugin` from the [releases](https://github.com/NvvyDev/openidea-run-xml/releases)
 and install it in OpenIDEA with **Settings › Plugins › Install Plugin from Package File…**. The package is signed
 by publisher `nvvy` and holds `plugin.toml`, `dist/plugin.wasm`, `LICENSE` and `NOTICE`. The install page lists every capability before anything is copied. Grant `project.read`,
-`process:sh` and `process:bash` (later: **Review Permissions** for the plugin) and trust the project. Until these
+`process:sh`, `process:bash` and `process:docker` (later: **Review Permissions** for the plugin) and trust the project. Until these
 are granted, no configuration appears: without `project.read` the plugin cannot read the files, and a configuration
-is listed only while its program (`sh` or `bash`) is granted.
+is listed only while its program (`sh`, `bash` or `docker`) is granted.
 
 For development, build it yourself (the Rust version comes from `rust-toolchain.toml`):
 
@@ -121,6 +126,8 @@ The plugin offers configurations in projects that contain one of `gradlew`, `set
 - A Shell Script file without an interpreter runs with `sh`, not through its shebang line.
 - Configurations run without a debugger; the Gradle test flag (`RunAsTest`) is not carried over.
 - Before-launch tasks (the `<method v="2">` entries, for example "Build" or another configuration) are not run.
+- Docker Compose maps only `envFilePath`, `envFilePaths`, `sourceFilePath`, `upRemoveOrphans` and `services`; every
+  other Docker Compose option is ignored.
 
 ## Development
 
