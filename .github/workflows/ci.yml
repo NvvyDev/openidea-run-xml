@@ -14,11 +14,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: rustup toolchain install stable --profile minimal -c rustfmt,clippy -t wasm32-wasip2 && rustup default stable
+      - run: rustup toolchain install
       - run: cargo fmt --check
-      - run: cargo clippy --all-targets -- -D warnings
-      - run: cargo test
-      - run: cargo build --release --target wasm32-wasip2
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+      - run: cargo build --locked --release --target wasm32-wasip2
+      - run: diff <(grep '^crate: ' THIRD-PARTY-LICENSES) <(cargo tree --locked --target wasm32-wasip2 -e normal,no-proc-macro --prefix none -f 'crate: {p} {l}' | grep -v '^crate: openidea-run-xml ' | LC_ALL=C sort -u)
       - run: mkdir -p dist && cp target/wasm32-wasip2/release/openidea_run_xml.wasm dist/plugin.wasm
       - uses: actions/upload-artifact@v4
         with:
@@ -26,3 +27,5 @@ jobs:
           path: |
             plugin.toml
             dist/plugin.wasm
+            LICENSE
+            THIRD-PARTY-LICENSES
