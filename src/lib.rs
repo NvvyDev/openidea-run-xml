@@ -2,6 +2,7 @@
 
 mod export;
 mod gradle;
+mod gradle_properties;
 mod host_limits;
 mod macros;
 mod mapping;

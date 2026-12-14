@@ -28,7 +28,7 @@ fn files_of(project: &Project, source: &str) -> Vec<String> {
 
 fn offered_in(project: &Project, file: &str, project_root: &str) -> Vec<PluginExecutionConfiguration> {
     match read_configurations(project, file) {
-        Ok(configurations) => configurations.iter().filter_map(|c| offer(c, file, project_root)).collect(),
+        Ok(configurations) => configurations.iter().filter_map(|c| offer(c, project, file, project_root)).collect(),
         Err(reason) => skipped(file, &reason),
     }
 }
@@ -38,8 +38,13 @@ fn read_configurations(project: &Project, file: &str) -> Result<Vec<Configuratio
     run_xml::parse(&xml).map_err(|error| error.to_string())
 }
 
-fn offer(configuration: &Configuration, file: &str, project_root: &str) -> Option<PluginExecutionConfiguration> {
-    match mapping::launch(configuration, project_root) {
+fn offer(
+    configuration: &Configuration,
+    project: &Project,
+    file: &str,
+    project_root: &str,
+) -> Option<PluginExecutionConfiguration> {
+    match mapping::launch(configuration, project, project_root) {
         Ok(launch) => Some(execution_configuration(id(file, &configuration.name), &configuration.name, launch)),
         Err(reason) => skipped(&format!("{file} ({})", configuration.name), &reason.to_string()),
     }

@@ -1,5 +1,5 @@
-use crate::macros::{expand_path, expand_script};
-use crate::mapping::{Launch, Program, words, working_directory};
+use crate::macros::{expand_known_macros, expand_path};
+use crate::mapping::{Launch, Program, environment, words, working_directory};
 use crate::model::Configuration;
 use crate::skip_reason::SkipReason;
 use openidea_plugin::OutputMode;
@@ -7,7 +7,8 @@ use openidea_plugin::OutputMode;
 pub fn launch(configuration: &Configuration, project_root: &str) -> Result<Launch, SkipReason> {
     let (program, args) = command(configuration, project_root)?;
     let cwd = working_directory(configuration, "SCRIPT_WORKING_DIRECTORY", project_root)?;
-    Ok(Launch { program, args, cwd, env: configuration.env.clone(), output_mode: output_mode(configuration) })
+    let env = environment(configuration, project_root);
+    Ok(Launch { program, args, cwd, env, output_mode: output_mode(configuration) })
 }
 
 fn command(configuration: &Configuration, project_root: &str) -> Result<(Program, Vec<String>), SkipReason> {
@@ -34,7 +35,7 @@ fn script_file(configuration: &Configuration, project_root: &str) -> Result<(Pro
 
 fn script_text(configuration: &Configuration, project_root: &str) -> Result<(Program, Vec<String>), SkipReason> {
     let text = configuration.option("SCRIPT_TEXT").ok_or(SkipReason::NothingToRun)?;
-    Ok((Program::Sh, vec!["-c".to_owned(), expand_script(text, project_root)]))
+    Ok((Program::Sh, vec!["-c".to_owned(), expand_known_macros(text, project_root)]))
 }
 
 fn interpreter(configuration: &Configuration) -> Result<Program, SkipReason> {
@@ -105,7 +106,7 @@ mod tests {
         let mut long_text = script_text();
         long_text.options.insert("SCRIPT_TEXT".into(), "x".repeat(4097));
 
-        let skipped = crate::mapping::launch(&long_text, PROJECT_ROOT);
+        let skipped = crate::mapping::fixtures::launched(&long_text);
 
         assert_eq!(skipped, Err(SkipReason::HostLimit(crate::host_limits::ARGUMENT_LENGTH)));
     }
@@ -141,6 +142,28 @@ mod tests {
         let launch = launch(&script_file(), PROJECT_ROOT).unwrap();
 
         assert_eq!(launch.env, [("SAMPLE_LEVEL".to_owned(), "debug".to_owned())]);
+    }
+
+    #[test]
+    fn replaces_project_macros_in_an_environment_value() {
+        let mut with_macro = script_file();
+        with_macro.env = vec![("SAMPLE_CACHE".into(), "$ProjectFileDir$/cache".into())];
+
+        assert_eq!(
+            launch(&with_macro, PROJECT_ROOT).unwrap().env,
+            [("SAMPLE_CACHE".into(), "/work/demo/cache".into())]
+        );
+    }
+
+    #[test]
+    fn keeps_other_dollar_sequences_in_an_environment_value() {
+        let mut with_hash = script_file();
+        with_hash.env = vec![("ADMIN_HASH".into(), "$2a$10$N9qo8uLOickgx2ZMRZoMye".into())];
+
+        assert_eq!(
+            launch(&with_hash, PROJECT_ROOT).unwrap().env,
+            [("ADMIN_HASH".into(), "$2a$10$N9qo8uLOickgx2ZMRZoMye".into())]
+        );
     }
 
     #[test]

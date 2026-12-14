@@ -1,9 +1,9 @@
-use crate::macros::expand_path;
+use crate::macros::{expand_known_macros, expand_path};
 use crate::model::{Configuration, Kind};
 use crate::params::split;
 use crate::skip_reason::SkipReason;
 use crate::{gradle, host_limits, shell};
-use openidea_plugin::OutputMode;
+use openidea_plugin::{OutputMode, Project};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Launch {
@@ -29,15 +29,15 @@ impl Program {
     }
 }
 
-pub fn launch(configuration: &Configuration, project_root: &str) -> Result<Launch, SkipReason> {
-    let launch = by_kind(configuration, project_root)?;
+pub fn launch(configuration: &Configuration, project: &Project, project_root: &str) -> Result<Launch, SkipReason> {
+    let launch = by_kind(configuration, project, project_root)?;
     host_limits::check(&configuration.name, &launch)?;
     Ok(launch)
 }
 
-fn by_kind(configuration: &Configuration, project_root: &str) -> Result<Launch, SkipReason> {
+fn by_kind(configuration: &Configuration, project: &Project, project_root: &str) -> Result<Launch, SkipReason> {
     match &configuration.kind {
-        Kind::Gradle => gradle::launch(configuration, project_root),
+        Kind::Gradle => gradle::launch(configuration, project, project_root),
         Kind::Shell => shell::launch(configuration, project_root),
         Kind::Other(kind) => Err(SkipReason::Unsupported(format!("type {kind}"))),
     }
@@ -50,6 +50,10 @@ pub fn working_directory(
 ) -> Result<Option<String>, SkipReason> {
     let Some(directory) = configuration.option(option) else { return Ok(None) };
     inside_project(&expand_path(directory, project_root)?, project_root)
+}
+
+pub fn environment(configuration: &Configuration, project_root: &str) -> Vec<(String, String)> {
+    configuration.env.iter().map(|(name, value)| (name.clone(), expand_known_macros(value, project_root))).collect()
 }
 
 pub fn words(configuration: &Configuration, option: &str, project_root: &str) -> Result<Vec<String>, SkipReason> {
@@ -72,26 +76,42 @@ fn inside_project(path: &str, project_root: &str) -> Result<Option<String>, Skip
 
 #[cfg(test)]
 pub mod fixtures {
+    use super::Launch;
     use crate::model::Configuration;
     use crate::run_xml::parse;
+    use crate::skip_reason::SkipReason;
+    use openidea_plugin::mock::MockHost;
+    use openidea_plugin::{Project, host};
 
     pub const PROJECT_ROOT: &str = "/work/demo";
 
     pub fn configuration(xml: &str) -> Configuration {
         parse(xml).unwrap().remove(0)
     }
+
+    pub fn mock_project(files: &[(&str, &str)]) -> (MockHost, Project) {
+        let mock = MockHost::install().with_capabilities(&["project.read"]);
+        mock.set_project_root(Some(PROJECT_ROOT));
+        files.iter().for_each(|(path, text)| mock.add_file(path, text));
+        (mock, host::project_of(PROJECT_ROOT).unwrap())
+    }
+
+    pub fn launched(configuration: &Configuration) -> Result<Launch, SkipReason> {
+        let (_mock, project) = mock_project(&[]);
+        super::launch(configuration, &project, PROJECT_ROOT)
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::fixtures::{PROJECT_ROOT, configuration};
+    use super::fixtures::{PROJECT_ROOT, configuration, launched};
     use super::*;
 
     #[test]
     fn skips_an_unsupported_type_and_names_it() {
         let spring = configuration(include_str!("../tests/fixtures/spring-boot.run.xml"));
 
-        let skipped = launch(&spring, PROJECT_ROOT);
+        let skipped = launched(&spring);
 
         assert_eq!(skipped, Err(SkipReason::Unsupported("type SpringBootApplicationConfigurationType".into())));
     }
@@ -100,7 +120,7 @@ mod tests {
     fn skips_a_configuration_without_a_name() {
         let template = configuration(include_str!("../tests/fixtures/idea-template.xml"));
 
-        assert_eq!(launch(&template, PROJECT_ROOT), Err(SkipReason::HostLimit(host_limits::NAME)));
+        assert_eq!(launched(&template), Err(SkipReason::HostLimit(host_limits::NAME)));
     }
 
     #[test]
@@ -108,14 +128,14 @@ mod tests {
         let mut long = configuration(include_str!("../tests/fixtures/gradle-tasks.run.xml"));
         long.name = "x".repeat(129);
 
-        assert_eq!(launch(&long, PROJECT_ROOT), Err(SkipReason::HostLimit(host_limits::NAME)));
+        assert_eq!(launched(&long), Err(SkipReason::HostLimit(host_limits::NAME)));
     }
 
     #[test]
     fn skips_a_name_with_a_tab() {
         let xml = include_str!("../tests/fixtures/gradle-tasks.run.xml").replace("Unit Tests", "Unit&#9;Tests");
 
-        assert_eq!(launch(&configuration(&xml), PROJECT_ROOT), Err(SkipReason::HostLimit(host_limits::NAME)));
+        assert_eq!(launched(&configuration(&xml)), Err(SkipReason::HostLimit(host_limits::NAME)));
     }
 
     #[test]

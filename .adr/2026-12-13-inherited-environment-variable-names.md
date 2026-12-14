@@ -25,3 +25,11 @@ launcher, change how Bash scripts start (`sh` then `bash`) and hide the variable
 - A `.run` file that sets an inherited variable empties the list; the README's "Known limits" names the cause and
   the fix (remove the variable from the configuration or from the IDE's environment).
 - Option 2 stays open if this hits real projects, or a host change lets plugins see or override inherited names.
+
+## Amendment 2026-12-14
+
+The plugin no longer sets `GRADLE_OPTS` itself: Gradle `vmOptions` now go to the build JVM as one argument
+`-Dorg.gradle.jvmargs=<org.gradle.jvmargs of the build's gradle.properties> <vmOptions>`, because `GRADLE_OPTS`
+only reached the Gradle client JVM, not the daemon that runs the build. Until then a Gradle configuration with
+`vmOptions` emptied the list whenever the IDE's environment had `GRADLE_OPTS`; now only variables a `.run` file sets
+itself can hit this limit. The decision above stands.

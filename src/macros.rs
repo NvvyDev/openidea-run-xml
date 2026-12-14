@@ -5,7 +5,7 @@ pub fn expand_path(text: &str, project_root: &str) -> Result<String, SkipReason>
     expand(text, |name| project_macro(name, project_root).ok_or_else(|| SkipReason::UnknownMacro(name.to_owned())))
 }
 
-pub fn expand_script(text: &str, project_root: &str) -> String {
+pub fn expand_known_macros(text: &str, project_root: &str) -> String {
     let Ok(expanded) =
         expand::<Infallible>(text, |name| Ok(project_macro(name, project_root).unwrap_or_else(|| format!("${name}$"))));
     expanded
@@ -26,13 +26,10 @@ fn expand<E>(text: &str, value_of: impl Fn(&str) -> Result<String, E>) -> Result
 }
 
 fn next_macro(text: &str) -> Option<(&str, &str, &str)> {
-    let start = text.find('$')?;
-    let (name, after) = text[start + 1..].split_once('$')?;
-    if is_macro_name(name) {
-        return Some((&text[..start], name, after));
-    }
-    let (before, name, after) = next_macro(&text[start + 1..])?;
-    Some((&text[..start + 1 + before.len()], name, after))
+    text.match_indices('$').find_map(|(start, _)| {
+        let (name, after) = text[start + 1..].split_once('$')?;
+        is_macro_name(name).then(|| (&text[..start], name, after))
+    })
 }
 
 fn is_macro_name(name: &str) -> bool {
@@ -68,9 +65,16 @@ mod tests {
     }
 
     #[test]
-    fn keeps_unknown_macros_in_script_text() {
-        let expanded = expand_script("cd $PROJECT_DIR$ && echo $MAVEN_REPOSITORY$", "/work/demo");
+    fn keeps_unknown_macros_when_expanding_known_macros() {
+        let expanded = expand_known_macros("cd $PROJECT_DIR$ && echo $MAVEN_REPOSITORY$", "/work/demo");
 
         assert_eq!(expanded, "cd /work/demo && echo $MAVEN_REPOSITORY$");
+    }
+
+    #[test]
+    fn handles_a_text_with_many_dollar_signs_that_form_no_macro() {
+        let text = "$a ".repeat(100_000);
+
+        assert_eq!(expand_path(&text, "/work/demo"), Ok(text));
     }
 }
