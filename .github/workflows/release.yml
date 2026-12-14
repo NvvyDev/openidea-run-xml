@@ -7,6 +7,10 @@ on:
 permissions:
   contents: read
 
+env:
+  OPENIDEA_PLUGIN_URL: https://github.com/l0ng-ai/openidea/releases/download/v0.1.60/openidea-plugin-linux-x86_64.gz
+  OPENIDEA_PLUGIN_SHA256: 53625d2445b8737127d0f80c924d060c8e2700707df0242456b0ae20abf4a809
+
 jobs:
   ci:
     uses: ./.github/workflows/ci.yml
@@ -22,8 +26,18 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: openidea-run-xml
-          path: openidea-run-xml
-      - run: zip -r "openidea-run-xml-${GITHUB_REF_NAME}.zip" openidea-run-xml
-      - run: gh release create "$GITHUB_REF_NAME" "openidea-run-xml-${GITHUB_REF_NAME}.zip" --generate-notes
+          path: package
+      - run: |
+          curl -sSfL -o openidea-plugin.gz "$OPENIDEA_PLUGIN_URL"
+          echo "$OPENIDEA_PLUGIN_SHA256  openidea-plugin.gz" | sha256sum -c -
+          gunzip openidea-plugin.gz && chmod +x openidea-plugin
+      - run: |
+          printf '%s' "$OPENIDEA_PLUGIN_KEY" | tr -d '[:space:]' > "$RUNNER_TEMP/nvvy.key"
+          ./openidea-plugin pack package --key "$RUNNER_TEMP/nvvy.key" --publisher nvvy
+          rm "$RUNNER_TEMP/nvvy.key"
+        env:
+          OPENIDEA_PLUGIN_KEY: ${{ secrets.OPENIDEA_PLUGIN_KEY }}
+      - run: ./openidea-plugin check "nvvy.run-xml-${GITHUB_REF_NAME#v}.oiplugin"
+      - run: gh release create "$GITHUB_REF_NAME" "nvvy.run-xml-${GITHUB_REF_NAME#v}.oiplugin" --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}

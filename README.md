@@ -81,10 +81,9 @@ the plugin against its own configuration export, which OpenIDEA calls on the sam
 
 ## Install
 
-Download `openidea-run-xml-v<version>.zip` from the [releases](https://github.com/NvvyDev/openidea-run-xml/releases)
-and install it in OpenIDEA with **Settings › Plugins › Install Plugin from Package File…**; OpenIDEA accepts a zip
-with the package in its only folder, here `openidea-run-xml` with `plugin.toml`, `dist/plugin.wasm`, `LICENSE` and
-`THIRD-PARTY-LICENSES`. The install page lists every capability before anything is copied. Grant `project.read`,
+Download `nvvy.run-xml-<version>.oiplugin` from the [releases](https://github.com/NvvyDev/openidea-run-xml/releases)
+and install it in OpenIDEA with **Settings › Plugins › Install Plugin from Package File…**. The package is signed
+by publisher `nvvy` and holds `plugin.toml`, `dist/plugin.wasm`, `LICENSE` and `NOTICE`. The install page lists every capability before anything is copied. Grant `project.read`,
 `process:sh` and `process:bash` (later: **Review Permissions** for the plugin) and trust the project. Until these
 are granted, no configuration appears: without `project.read` the plugin cannot read the files, and a configuration
 is listed only while its program (`sh` or `bash`) is granted.
@@ -136,13 +135,14 @@ Tests run against the SDK's mock host. Fixtures in `tests/fixtures` follow the s
 synthetic names and paths.
 
 CI runs these four commands (`--locked` where cargo takes it) on every push to `main` and every pull request, and
-checks that the crates listed in `THIRD-PARTY-LICENSES` are the ones linked into the wasm; after a dependency change,
+checks that the crates listed in `NOTICE` are the ones linked into the wasm; after a dependency change,
 update that file with the license texts of the new crates; after a toolchain change, its standard library and
 wasi-libc sections. To release, raise `version` in `Cargo.toml` and
-`plugin.toml`, then push a tag `v<version>`: the release workflow checks that the versions match and attaches the zip
-to a GitHub release.
+`plugin.toml`, then push a tag `v<version>`: the release workflow checks that the versions match and packs the package, signs it with
+the publisher key from the repository secret `OPENIDEA_PLUGIN_KEY` and attaches `nvvy.run-xml-<version>.oiplugin` to a
+GitHub release.
 
 ## License
 
 MIT, see [LICENSE](LICENSE). `dist/plugin.wasm` also holds the crates it depends on, the Rust standard library and
-wasi-libc; their licenses are in [THIRD-PARTY-LICENSES](THIRD-PARTY-LICENSES).
+wasi-libc; their licenses are in [NOTICE](NOTICE).
