@@ -72,7 +72,7 @@ the plugin against its own configuration export, which OpenIDEA calls on the sam
 
 ## Install
 
-Download `openidea-run-xml-v<version>.zip` from the [releases](https://github.com/EnvyIT/openidea-run-xml/releases)
+Download `openidea-run-xml-v<version>.zip` from the [releases](https://github.com/NvvyDev/openidea-run-xml/releases)
 and unpack it; the folder `openidea-run-xml` holds `plugin.toml` and `dist/plugin.wasm`. Or build it yourself (needs Rust with the `wasm32-wasip2` target):
 
 ```sh
