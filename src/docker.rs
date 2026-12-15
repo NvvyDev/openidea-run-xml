@@ -42,11 +42,12 @@ fn up_args(configuration: &Configuration) -> Result<Vec<String>, SkipReason> {
 }
 
 fn services(configuration: &Configuration) -> Result<Vec<String>, SkipReason> {
-    let services = configuration.list("services");
+    let services: Vec<String> =
+        configuration.list("services").iter().filter(|service| !service.trim().is_empty()).cloned().collect();
     if let Some(flag) = services.iter().find(|service| service.starts_with('-')) {
         return Err(SkipReason::Unsupported(format!("service name {flag}")));
     }
-    Ok(services.to_vec())
+    Ok(services)
 }
 
 #[cfg(test)]
@@ -215,6 +216,14 @@ mod tests {
         blank.lists.insert("envFilePaths".into(), vec![" ".into(), "dev/local.env".into()]);
 
         assert_eq!(compose_args(&blank).unwrap()[..4], ["compose", "--env-file", "dev/local.env", "-f"]);
+    }
+
+    #[test]
+    fn ignores_a_blank_service_entry() {
+        let mut blank = docker_compose();
+        blank.lists.insert("services".into(), vec!["".into(), " ".into(), "mailpit".into()]);
+
+        assert_eq!(compose_args(&blank).unwrap()[5..], ["up", "-d", "--remove-orphans", "mailpit"]);
     }
 
     #[test]
