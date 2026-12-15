@@ -18,7 +18,7 @@ optional = ["process:sh", "process:bash", "process:docker"]
 "project.read" = "Reads .run/*.run.xml and .idea/runConfigurations/*.xml to list their configurations."
 "process:sh" = "Runs Gradle configurations as sh ./gradlew, and Shell Script configurations with sh."
 "process:bash" = "Runs Shell Script configurations whose interpreter is bash."
-"process:docker" = "Runs Docker Compose configurations as docker compose up."
+"process:docker" = "Runs Docker Compose configurations as docker compose up -d with your Docker daemon's rights; the compose file is not inspected."
 
 [[contributes.runConfigurations]]
 files = [

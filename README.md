@@ -11,6 +11,8 @@ configurations; this plugin keeps the files as the source.
 
 Requires plugin API 1.22 (OpenIDEA 0.1.59) or later. Plugin id: `nvvy.run-xml`.
 
+This plugin is not affiliated with or endorsed by JetBrains.
+
 ## Supported types
 
 | JetBrains type | Runs as |
@@ -18,7 +20,7 @@ Requires plugin API 1.22 (OpenIDEA 0.1.59) or later. Plugin id: `nvvy.run-xml`.
 | Gradle (`GradleRunConfiguration`) | `sh ./gradlew [-p <externalProjectPath>] [-Dorg.gradle.jvmargs=<jvmargs>] <taskNames> <scriptParameters>`: in `externalProjectPath` when it holds its own `gradlew`, otherwise in the project directory with `-p` for a subfolder; the configured environment |
 | Shell Script file (`ShConfigurationType`, `EXECUTE_SCRIPT_FILE` true or missing) | `<interpreter> <INTERPRETER_OPTIONS> <SCRIPT_PATH> <SCRIPT_OPTIONS>` in `SCRIPT_WORKING_DIRECTORY`; interpreter `sh` or `bash` (none set: `sh`); the configured environment |
 | Shell Script text (`EXECUTE_SCRIPT_FILE` false) | `sh -c <SCRIPT_TEXT>` |
-| Docker Compose (`docker-deploy` with deployment `docker-compose.yml`) | `docker compose [--env-file <file>]... -f <sourceFilePath> up -d [--remove-orphans] [<services>]` in the project directory: one `--env-file` per file of `envFilePaths` and `envFilePath` (each once, in that order, blank entries ignored; docker reads them, the plugin does not), `--remove-orphans` when `upRemoveOrphans` is true, the `services` in their order (none: the whole stack); detached, as IntelliJ starts it |
+| Docker Compose (`docker-deploy` with deployment `docker-compose.yml`) | `docker compose [--env-file <file>]... -f <sourceFilePath> up -d [--remove-orphans] [<services>]` in the project directory: one `--env-file` per file of `envFilePaths` and `envFilePath` (each once, in that order, blank entries ignored; docker reads them, the plugin does not), `--remove-orphans` when `upRemoveOrphans` is true, the `services` in their order (blank entries ignored; none: the whole stack); detached, as IntelliJ starts it |
 
 Shell Script configurations emulate a terminal unless `EXECUTE_IN_TERMINAL` is false, as in IntelliJ IDEA. Gradle and
 Docker Compose configurations show their output through pipes. A Compose file or env file path without a macro is
@@ -72,6 +74,10 @@ other configurations are still offered.
 
 OpenIDEA only accepts a program name or an absolute path as a `process:` capability, so `./gradlew` runs through
 `sh`. A configuration is listed only while its program is granted.
+
+`process:docker` lets every Docker Compose configuration of a trusted project start the compose file it names with
+your Docker daemon's rights (with a rootful daemon or the `docker` group, root on this machine); the plugin does not
+inspect the compose file, and `up -d` leaves the containers running.
 
 The plugin asks for no `ide.commands` and does not watch files: calling `run.reloadConfigs` from the plugin blocks
 the plugin against its own configuration export, which OpenIDEA calls on the same plugin instance (see
